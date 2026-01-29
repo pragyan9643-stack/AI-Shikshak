@@ -1,0 +1,922 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Tutor - Prototype</title>
+    <style>
+        :root {
+            --color-primary: #6c5ce7;
+            --color-primary-light: #a29bfe;
+            --color-accent: #00b894;
+            --color-accent-light: #55efc4;
+            --color-warning: #fdcb6e;
+            --color-danger: #ff7675;
+            --color-bg: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            --color-surface: #ffffff;
+            --color-surface-light: #f8f9ff;
+            --color-text: #2d3436;
+            --color-text-light: #636e72;
+            --color-border: #dfe6e9;
+            --color-success: #00b894;
+            --color-error: #ff7675;
+            --color-info: #0984e3;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: var(--color-text);
+            line-height: 1.6;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        /* Header */
+        .header {
+            background: linear-gradient(135deg, #6c5ce7 0%, #a29bfe 100%);
+            border-bottom: none;
+            padding: 30px 0;
+            margin-bottom: 30px;
+            box-shadow: 0 8px 25px rgba(108, 92, 231, 0.3);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .header::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            right: -10%;
+            width: 400px;
+            height: 400px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 50%;
+        }
+
+        .header h1 {
+            color: #ffffff;
+            font-size: 32px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-weight: 700;
+            position: relative;
+            z-index: 1;
+        }
+
+        .header p {
+            color: rgba(255, 255, 255, 0.9);
+            font-size: 14px;
+            margin-top: 8px;
+            position: relative;
+            z-index: 1;
+        }
+
+        /* Layout */
+        .main-layout {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 20px;
+        }
+
+        @media (max-width: 768px) {
+            .main-layout {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* Tabs */
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            border-bottom: 1px solid var(--color-border);
+        }
+
+        .tab-btn {
+            padding: 12px 20px;
+            background: none;
+            border: none;
+            border-bottom: 3px solid transparent;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            color: var(--color-text-light);
+            transition: all 0.3s ease;
+        }
+
+        .tab-btn.active {
+            color: var(--color-primary);
+            border-bottom-color: var(--color-primary);
+        }
+
+        .tab-btn:hover {
+            color: var(--color-primary);
+        }
+
+        /* Chat Section */
+        .chat-card {
+            background: var(--color-surface);
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 10px 40px rgba(108, 92, 231, 0.2);
+            border-top: 4px solid var(--color-primary);
+        }
+
+        .chat-messages {
+            height: 400px;
+            overflow-y: auto;
+            margin-bottom: 20px;
+            padding-right: 10px;
+            border: 1px solid var(--color-border);
+            border-radius: 6px;
+            padding: 15px;
+            background: #fafafa;
+        }
+
+        .message {
+            margin-bottom: 15px;
+            animation: slideIn 0.3s ease;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .message.user {
+            text-align: right;
+        }
+
+        .message.user .text {
+            background: linear-gradient(135deg, #6c5ce7 0%, #a29bfe 100%);
+            color: white;
+            padding: 12px 16px;
+            border-radius: 16px;
+            display: inline-block;
+            max-width: 80%;
+            word-wrap: break-word;
+            font-weight: 500;
+            box-shadow: 0 3px 10px rgba(108, 92, 231, 0.3);
+        }
+
+        .message.ai .text {
+            background: linear-gradient(135deg, #e0f7ff 0%, #f0e6ff 100%);
+            color: var(--color-text);
+            padding: 12px 16px;
+            border-radius: 16px;
+            display: inline-block;
+            max-width: 90%;
+            word-wrap: break-word;
+            border-left: 4px solid var(--color-primary);
+        }
+
+        .message-time {
+            font-size: 12px;
+            color: var(--color-text-light);
+            margin-top: 5px;
+        }
+
+        /* Input Section */
+        .input-section {
+            display: flex;
+            gap: 10px;
+        }
+
+        .form-group {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .form-group label {
+            font-size: 12px;
+            font-weight: 500;
+            color: var(--color-text-light);
+        }
+
+        .form-group input,
+        .form-group select,
+        .form-group textarea {
+            padding: 10px 12px;
+            border: 1px solid var(--color-border);
+            border-radius: 6px;
+            font-size: 14px;
+            font-family: inherit;
+        }
+
+        .form-group textarea {
+            resize: none;
+            height: 40px;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus,
+        .form-group textarea:focus {
+            outline: none;
+            border-color: var(--color-primary);
+            box-shadow: 0 0 0 3px rgba(33, 128, 179, 0.1);
+        }
+
+        .input-group {
+            display: flex;
+            gap: 10px;
+        }
+
+        .input-group input,
+        .input-group select {
+            flex: 1;
+            padding: 10px 12px;
+            border: 1px solid var(--color-border);
+            border-radius: 6px;
+            font-size: 14px;
+        }
+
+        .btn {
+            padding: 12px 24px;
+            background: linear-gradient(135deg, #6c5ce7 0%, #a29bfe 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn:hover {
+            background: linear-gradient(135deg, #5f4fd6 0%, #9386df 100%);
+            transform: translateY(-3px);
+            box-shadow: 0 8px 20px rgba(108, 92, 231, 0.4);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        .btn:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        /* Sidebar */
+        .sidebar {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .card {
+            background: var(--color-surface);
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 10px 40px rgba(108, 92, 231, 0.15);
+            border: 1px solid rgba(108, 92, 231, 0.1);
+            transition: all 0.3s ease;
+        }
+
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 50px rgba(108, 92, 231, 0.25);
+        }
+
+        .card h3 {
+            font-size: 16px;
+            margin-bottom: 15px;
+            background: linear-gradient(135deg, #6c5ce7 0%, #a29bfe 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            font-weight: 700;
+        }
+
+        .stat {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 0;
+            border-bottom: 1px solid var(--color-border);
+        }
+
+        .stat:last-child {
+            border-bottom: none;
+        }
+
+        .stat-label {
+            font-size: 14px;
+            color: var(--color-text-light);
+        }
+
+        .stat-value {
+            font-size: 20px;
+            font-weight: 600;
+            color: var(--color-primary);
+        }
+
+        .subject-tag {
+            display: inline-block;
+            background: linear-gradient(135deg, #a29bfe 0%, #dfe6e9 100%);
+            color: #6c5ce7;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            margin-right: 5px;
+            margin-bottom: 5px;
+            font-weight: 600;
+            box-shadow: 0 2px 8px rgba(108, 92, 231, 0.2);
+        }
+
+        /* History List */
+        .history-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .history-item {
+            padding: 10px;
+            background: #fafafa;
+            border-left: 3px solid var(--color-primary);
+            border-radius: 4px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .history-item:hover {
+            background: #f0f0f0;
+            transform: translateX(5px);
+        }
+
+        .history-item-q {
+            font-size: 13px;
+            font-weight: 500;
+            color: var(--color-text);
+            margin-bottom: 5px;
+        }
+
+        .history-item-time {
+            font-size: 11px;
+            color: var(--color-text-light);
+        }
+
+        /* Practice Mode */
+        .practice-item {
+            padding: 12px;
+            margin-bottom: 10px;
+            background: #fafafa;
+            border-radius: 6px;
+            border: 1px solid var(--color-border);
+        }
+
+        .practice-item label {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+
+        .practice-item input[type="radio"] {
+            cursor: pointer;
+        }
+
+        .btn-group {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        .btn-secondary {
+            background: #f0f0f0;
+            color: var(--color-text);
+        }
+
+        .btn-secondary:hover {
+            background: #e0e0e0;
+        }
+
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid var(--color-primary);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 30px;
+            color: var(--color-text-light);
+        }
+
+        .empty-state p {
+            margin: 0;
+        }
+
+        .alert {
+            padding: 12px 15px;
+            border-radius: 6px;
+            margin-bottom: 15px;
+            font-size: 13px;
+        }
+
+        .alert-success {
+            background: linear-gradient(135deg, rgba(0, 184, 148, 0.1) 0%, rgba(85, 239, 196, 0.1) 100%);
+            color: #00a877;
+            border-left: 4px solid var(--color-success);
+            font-weight: 600;
+        }
+
+        .alert-error {
+            background: linear-gradient(135deg, rgba(255, 118, 117, 0.1) 0%, rgba(255, 183, 182, 0.1) 100%);
+            color: #d63031;
+            border-left: 4px solid var(--color-error);
+            font-weight: 600;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="container">
+            <h1>🤖 AI Shikshak</h1>
+            <p id="headerSubtitle">Ask doubts, learn faster • <span id="focusArea">ECE Engineering Focus</span></p>
+        </div>
+    </div>
+
+    <div class="container">
+        <div class="main-layout">
+            <!-- Chat Section -->
+            <div>
+                <div class="tabs">
+                    <button class="tab-btn active" onclick="switchTab('chat')">💬 Ask Doubt</button>
+                    <button class="tab-btn" onclick="switchTab('history')">📜 History</button>
+                    <button class="tab-btn" onclick="switchTab('practice')">✏️ Practice</button>
+                </div>
+
+                <!-- Chat Tab -->
+                <div id="chat-tab" class="chat-card">
+                    <div id="alert-container"></div>
+
+                    <div class="form-group" style="margin-bottom: 15px;">
+                        <label>Your Name</label>
+                        <input type="text" id="userName" placeholder="Enter your name" value="Raj Kumar">
+                    </div>
+
+                    <div class="form-group" style="margin-bottom: 15px;">
+                        <label>Branch & Semester</label>
+                        <div class="input-group">
+                            <select id="branch">
+                                <option value="ECE">ECE</option>
+                                <option value="CSE">CSE</option>
+                                <option value="ME">ME</option>
+                            </select>
+                            <select id="semester">
+                                <option value="1">Sem 1</option>
+                                <option value="2">Sem 2</option>
+                                <option value="3">Sem 3</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="form-group" style="margin-bottom: 15px;">
+                        <label>Subject</label>
+                        <select id="subject">
+                            <option value="">Select Subject</option>
+                            <option value="Digital Electronics">Digital Electronics</option>
+                            <option value="Signals & Systems">Signals & Systems</option>
+                            <option value="Network Theory">Network Theory</option>
+                            <option value="Mathematics">Mathematics</option>
+                            <option value="Physics">Physics</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group" style="margin-bottom: 15px;">
+                        <label>Your Doubt</label>
+                        <textarea id="doubtText" placeholder="What do you want to ask? (e.g., What is a K-map in Digital Electronics?)"></textarea>
+                    </div>
+
+                    <div class="input-section">
+                        <button class="btn" onclick="askDoubt()">
+                            <span>🚀</span> Ask AI Tutor
+                        </button>
+                        <button class="btn btn-secondary" onclick="clearForm()" style="background: #f0f0f0; color: var(--color-text);">Clear</button>
+                    </div>
+
+                    <div style="margin-top: 20px;">
+                        <h3 style="margin-bottom: 10px; font-size: 14px; color: var(--color-text-light);">Chat History</h3>
+                        <div class="chat-messages" id="chatMessages">
+                            <div class="empty-state">
+                                <p>No messages yet. Ask your first doubt!</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- History Tab -->
+                <div id="history-tab" class="chat-card" style="display: none;">
+                    <h3 style="margin-bottom: 15px;">Recent Doubts</h3>
+                    <div class="history-list" id="historyList">
+                        <div class="empty-state">
+                            <p>No history yet</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Practice Tab -->
+                <div id="practice-tab" class="chat-card" style="display: none;">
+                    <h3 style="margin-bottom: 15px;">Daily Practice - Digital Electronics</h3>
+                    <div id="practiceContent">
+                        <div class="empty-state">
+                            <p>Loading practice questions...</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Sidebar -->
+            <div class="sidebar">
+                <!-- Profile Card -->
+                <div class="card">
+                    <h3>👤 Your Profile</h3>
+                    <div class="stat">
+                        <span class="stat-label">Name</span>
+                        <span class="stat-value" id="profileName" style="font-size: 14px; color: var(--color-text);">Raj Kumar</span>
+                    </div>
+                    <div class="stat">
+                        <span class="stat-label">Branch</span>
+                        <span class="stat-value" id="profileBranch" style="font-size: 14px; color: var(--color-text);">ECE</span>
+                    </div>
+                    <div class="stat">
+                        <span class="stat-label">Semester</span>
+                        <span class="stat-value" id="profileSem" style="font-size: 14px; color: var(--color-text);">1</span>
+                    </div>
+                </div>
+
+                <!-- Stats Card -->
+                <div class="card">
+                    <h3>📊 Your Stats</h3>
+                    <div class="stat">
+                        <span class="stat-label">Total Doubts</span>
+                        <span class="stat-value" id="totalDoubts">0</span>
+                    </div>
+                    <div class="stat">
+                        <span class="stat-label">Digital Electronics</span>
+                        <span class="stat-value" id="digitalCount">0</span>
+                    </div>
+                    <div class="stat">
+                        <span class="stat-label">Signals & Systems</span>
+                        <span class="stat-value" id="signalsCount">0</span>
+                    </div>
+                    <div class="stat">
+                        <span class="stat-label">Network Theory</span>
+                        <span class="stat-value" id="networkCount">0</span>
+                    </div>
+                </div>
+
+                <!-- Subjects Card -->
+                <div class="card">
+                    <h3>📚 Curriculum</h3>
+                    <div style="display: flex; flex-wrap: wrap; gap: 5px;">
+                        <span class="subject-tag">K-Maps</span>
+                        <span class="subject-tag">Logic Gates</span>
+                        <span class="subject-tag">Flip-Flops</span>
+                        <span class="subject-tag">Fourier</span>
+                        <span class="subject-tag">Impedance</span>
+                        <span class="subject-tag">Resonance</span>
+                    </div>
+                </div>
+
+                <!-- Daily Streak -->
+                <div class="card">
+                    <h3>🔥 Daily Streak</h3>
+                    <div style="text-align: center; padding: 15px 0;">
+                        <div style="font-size: 36px; font-weight: bold; color: var(--color-primary);" id="streakDays">0</div>
+                        <p style="color: var(--color-text-light); margin: 10px 0;">days active</p>
+                        <button class="btn" onclick="updateStreak()" style="width: 100%; justify-content: center;">Ask a doubt today! 🎯</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Mock data storage
+        let doubts = [];
+        let practiceAnswers = {};
+        const practiceQuestions = [
+            {
+                id: 1,
+                question: "What is a K-Map?",
+                options: [
+                    "A method for boolean algebra simplification",
+                    "A type of circuit diagram",
+                    "A programming language",
+                    "A measurement tool"
+                ],
+                correct: 0
+            },
+            {
+                id: 2,
+                question: "How many cells are in a 4-variable K-Map?",
+                options: ["4", "8", "16", "32"],
+                correct: 2
+            },
+            {
+                id: 3,
+                question: "What is a flip-flop used for?",
+                options: [
+                    "To amplify signals",
+                    "To store binary information",
+                    "To filter frequencies",
+                    "To convert AC to DC"
+                ],
+                correct: 1
+            },
+            {
+                id: 4,
+                question: "Which logic gate has HIGH output when all inputs are HIGH?",
+                options: ["OR", "AND", "NOR", "NAND"],
+                correct: 1
+            },
+            {
+                id: 5,
+                question: "What is the function of a multiplexer?",
+                options: [
+                    "To divide one signal into many",
+                    "To select one of many inputs",
+                    "To combine many signals",
+                    "To amplify weak signals"
+                ],
+                correct: 1
+            }
+        ];
+
+        function switchTab(tab) {
+            document.querySelectorAll('[id*="-tab"]').forEach(el => el.style.display = 'none');
+            document.getElementById(tab + '-tab').style.display = 'block';
+
+            document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+            event.target.classList.add('active');
+
+            if (tab === 'practice') {
+                loadPracticeQuestions();
+            }
+        }
+
+        function updateProfile() {
+            document.getElementById('profileName').textContent = document.getElementById('userName').value;
+            document.getElementById('profileBranch').textContent = document.getElementById('branch').value;
+            document.getElementById('profileSem').textContent = document.getElementById('semester').value;
+            
+            // Update header focus area based on branch
+            const branch = document.getElementById('branch').value;
+            const branchFocus = {
+                'ECE': 'ECE Engineering Focus',
+                'CSE': 'CSE & Computer Science Focus',
+                'ME': 'Mechanical Engineering Focus'
+            };
+            document.getElementById('focusArea').textContent = branchFocus[branch] || 'Engineering Focus';
+        }
+
+        function askDoubt() {
+            const name = document.getElementById('userName').value;
+            const branch = document.getElementById('branch').value;
+            const semester = document.getElementById('semester').value;
+            const subject = document.getElementById('subject').value;
+            const doubt = document.getElementById('doubtText').value;
+
+            if (!name || !subject || !doubt) {
+                showAlert('Please fill in all fields', 'error');
+                return;
+            }
+
+            updateProfile();
+
+            // Add user message
+            addMessage('user', doubt);
+
+            // Clear input
+            document.getElementById('doubtText').value = '';
+
+            // Show loading
+            const chatDiv = document.getElementById('chatMessages');
+            const loadingDiv = document.createElement('div');
+            loadingDiv.className = 'message ai';
+            loadingDiv.innerHTML = '<div class="text"><div class="loading"></div> AI Tutor is thinking...</div>';
+            chatDiv.appendChild(loadingDiv);
+            chatDiv.scrollTop = chatDiv.scrollHeight;
+
+            // Simulate API call (mock response)
+            setTimeout(() => {
+                loadingDiv.remove();
+
+                // Generate mock AI response based on subject
+                let aiResponse = generateAIResponse(doubt, subject, branch);
+                addMessage('ai', aiResponse);
+
+                // Store doubt
+                const doubtObj = {
+                    id: doubts.length + 1,
+                    question: doubt,
+                    subject: subject,
+                    answer: aiResponse,
+                    timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+                };
+                doubts.push(doubtObj);
+
+                // Update stats
+                updateStats();
+                updateStreak();
+                showAlert('Doubt recorded successfully!', 'success');
+            }, 1500);
+        }
+
+        function generateAIResponse(doubt, subject, branch) {
+            const responses = {
+                'Digital Electronics': [
+                    `Based on your question about ${doubt.substring(0, 20)}... In Digital Electronics, this relates to fundamental concepts.\n\nKey Points:\n• K-Maps are Karnaugh Maps used for boolean simplification\n• They help minimize logic expressions efficiently\n• Can handle 2-6 variables effectively\n• Reduces the number of logic gates needed\n\nFor your ${branch} Sem-1 level, focus on 2-4 variable maps first.`,
+                    `Great question! In Digital Electronics:\n\nThis concept involves:\n1. Logic gates and their truth tables\n2. Boolean algebra principles\n3. Circuit optimization techniques\n\nPractice tip: Draw out truth tables for simple gates (AND, OR, NOT) before moving to complex designs.`
+                ],
+                'Signals & Systems': [
+                    `Excellent question in Signals & Systems!\n\nKey Concepts:\n• Fourier Series breaks periodic signals into sine/cosine components\n• Frequency domain analysis helps understand signal behavior\n• Bandwidth determines signal transmission quality\n\nFor ECE students, Fourier transform is crucial for later courses.`,
+                    `In the context of Signals & Systems:\n\n• Time domain vs Frequency domain representation\n• Laplace transform simplifies differential equations\n• Convolution describes system response\n\nWork through examples with standard signals like impulse, step, and ramp.`
+                ],
+                'Network Theory': [
+                    `Good question about Network Theory!\n\nCore Topics:\n• Ohm's Law: V = I × R\n• Kirchhoff's Voltage Law (KVL) for closed loops\n• Kirchhoff's Current Law (KCL) at nodes\n• Impedance in AC circuits\n\nMaster these fundamentals for circuit analysis.`,
+                    `Regarding your Network Theory doubt:\n\n• Two-port networks help analyze complex circuits\n• Y-parameters and Z-parameters describe network behavior\n• Resonance occurs when XL = XC\n\nSolve plenty of problems with different circuit configurations.`
+                ]
+            };
+
+            const defaultResponse = `Great question! Based on your ${branch} curriculum:\n\n• This is an important concept for your level\n• Break down the problem into smaller parts\n• Refer to standard formulas and definitions\n• Practice with similar problems\n\nKeep asking doubts - that's how you learn! 🎓`;
+
+            const subjectResponses = responses[subject];
+            if (subjectResponses) {
+                return subjectResponses[Math.floor(Math.random() * subjectResponses.length)];
+            }
+            return defaultResponse;
+        }
+
+        function addMessage(type, text) {
+            const chatDiv = document.getElementById('chatMessages');
+            if (chatDiv.querySelector('.empty-state')) {
+                chatDiv.innerHTML = '';
+            }
+
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${type}`;
+            const time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+            messageDiv.innerHTML = `
+                <div class="text">${text}</div>
+                <div class="message-time">${time}</div>
+            `;
+            chatDiv.appendChild(messageDiv);
+            chatDiv.scrollTop = chatDiv.scrollHeight;
+        }
+
+        function updateStats() {
+            document.getElementById('totalDoubts').textContent = doubts.length;
+
+            let digitalCount = 0;
+            let signalsCount = 0;
+            let networkCount = 0;
+
+            doubts.forEach(d => {
+                if (d.subject === 'Digital Electronics') digitalCount++;
+                if (d.subject === 'Signals & Systems') signalsCount++;
+                if (d.subject === 'Network Theory') networkCount++;
+            });
+
+            document.getElementById('digitalCount').textContent = digitalCount;
+            document.getElementById('signalsCount').textContent = signalsCount;
+            document.getElementById('networkCount').textContent = networkCount;
+
+            // Update history
+            updateHistory();
+        }
+
+        function updateHistory() {
+            const historyList = document.getElementById('historyList');
+            if (doubts.length === 0) {
+                historyList.innerHTML = '<div class="empty-state"><p>No history yet</p></div>';
+                return;
+            }
+
+            historyList.innerHTML = doubts.map(d => `
+                <div class="history-item" onclick="viewDoubt(${d.id})">
+                    <div class="history-item-q"><strong>${d.subject}:</strong> ${d.question.substring(0, 50)}...</div>
+                    <div class="history-item-time">${d.timestamp}</div>
+                </div>
+            `).join('');
+        }
+
+        function viewDoubt(id) {
+            const doubt = doubts.find(d => d.id === id);
+            if (doubt) {
+                alert(`Question: ${doubt.question}\n\nAnswer:\n${doubt.answer}`);
+            }
+        }
+
+        function loadPracticeQuestions() {
+            const practiceDiv = document.getElementById('practiceContent');
+            practiceDiv.innerHTML = `
+                <div style="margin-bottom: 20px;">
+                    ${practiceQuestions.map((q, idx) => `
+                        <div class="practice-item">
+                            <div style="margin-bottom: 10px; font-weight: 500; font-size: 14px;">Q${q.id}: ${q.question}</div>
+                            ${q.options.map((opt, optIdx) => `
+                                <div class="practice-item">
+                                    <label>
+                                        <input type="radio" name="q${q.id}" value="${optIdx}" onchange="practiceAnswers[${q.id}] = ${optIdx}">
+                                        <span>${String.fromCharCode(65 + optIdx)}) ${opt}</span>
+                                    </label>
+                                </div>
+                            `).join('')}
+                        </div>
+                    `).join('')}
+                </div>
+                <div class="btn-group">
+                    <button class="btn" onclick="submitPractice()">Submit Answers</button>
+                    <button class="btn btn-secondary" onclick="clearPractice()">Reset</button>
+                </div>
+            `;
+        }
+
+        function submitPractice() {
+            let score = 0;
+            practiceQuestions.forEach(q => {
+                if (practiceAnswers[q.id] === q.correct) {
+                    score++;
+                }
+            });
+
+            const percentage = Math.round((score / practiceQuestions.length) * 100);
+            alert(`Your Score: ${score}/${practiceQuestions.length} (${percentage}%)\n\n${percentage >= 80 ? '🎉 Great job!' : percentage >= 60 ? '👍 Good effort!' : '📚 Keep practicing!'}`);
+            updateStats();
+        }
+
+        function clearPractice() {
+            practiceAnswers = {};
+            loadPracticeQuestions();
+        }
+
+        function clearForm() {
+            document.getElementById('doubtText').value = '';
+        }
+
+        function updateStreak() {
+            let streak = parseInt(localStorage.getItem('streak') || '0');
+            streak++;
+            localStorage.setItem('streak', streak);
+            document.getElementById('streakDays').textContent = streak;
+        }
+
+        function showAlert(message, type) {
+            const container = document.getElementById('alert-container');
+            const alertDiv = document.createElement('div');
+            alertDiv.className = `alert alert-${type}`;
+            alertDiv.textContent = message;
+            container.innerHTML = '';
+            container.appendChild(alertDiv);
+
+            setTimeout(() => alertDiv.remove(), 4000);
+        }
+
+        // Initialize
+        window.onload = () => {
+            updateProfile();
+            let streak = parseInt(localStorage.getItem('streak') || '0');
+            document.getElementById('streakDays').textContent = streak;
+        };
+    </script>
+</body>
+</html>
